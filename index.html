@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Topic 4 Lesson 1: The Boss Battle</title>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --text-color: #1a202c;
+            --card-bg: #ffffff;
+            --primary: #4f46e5;
+            --danger: #e11d48;
+            --success: #10b981;
+            --font-standard: 'Open Sans', sans-serif;
+            --font-dyslexic: 'Comic Sans MS', 'Verdana', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-standard);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            transition: all 0.3s ease;
+            line-height: 1.6;
+        }
+
+        /* --- ACCESSIBILITY CLASSES --- */
+        body.dyslexic-mode { font-family: var(--font-dyslexic); }
+
+        body.focus-mode .game-container > *:not(.active-section) {
+            opacity: 0.1;
+            pointer-events: none;
+            filter: blur(2px);
+        }
+        
+        body.focus-mode .active-section {
+            box-shadow: 0 0 0 100vmax rgba(0,0,0,0.7);
+            z-index: 100;
+            position: relative;
+            background: var(--card-bg);
+        }
+
+        /* --- TOOLBAR --- */
+        .toolbar {
+            position: sticky;
+            top: 0;
+            background: #2d3748;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .toolbar select, .toolbar button, .toolbar input {
+            padding: 5px 10px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .toolbar label { font-size: 0.9em; margin-right: 5px; }
+
+        /* --- BOSS BATTLE HUD --- */
+        .boss-hud {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+            padding: 20px;
+            background: #1e293b;
+            color: white;
+            border-radius: 10px;
+            border: 4px solid #475569;
+        }
+
+        .health-container { width: 45%; text-align: center; }
+
+        .health-bar {
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+            border: 2px solid white;
+        }
+
+        .health-fill { height: 100%; transition: width 0.5s ease; }
+        #player-health { background: var(--success); width: 100%; }
+        #boss-health { background: var(--danger); width: 100%; }
+
+        /* --- CONTENT CARDS --- */
+        .game-container { max-width: 900px; margin: 0 auto; }
+
+        .section-card {
+            background: var(--card-bg);
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: none;
+            border-left: 5px solid var(--primary);
+        }
+
+        .section-card.active-section {
+            display: block;
+            animation: slideIn 0.4s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .reading-text {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* --- QUESTION STYLES --- */
+        .question-box { margin-top: 20px; }
+        
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .option-btn {
+            background: #e2e8f0;
+            padding: 15px;
+            border: 2px solid #cbd5e1;
+            border-radius: 8px;
+            text-align: left;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .option-btn:hover { background: #dbeafe; border-color: var(--primary); }
+        .option-btn.selected { background: var(--primary); color: white; border-color: var(--primary); }
+        .option-btn.correct { background: var(--success); color: white; border-color: var(--success); }
+        .option-btn.wrong { background: var(--danger); color: white; border-color: var(--danger); }
+
+        /* --- MIC INPUT --- */
+        .mic-input-wrapper { position: relative; margin-top: 10px; }
+        
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #cbd5e1;
+            font-family: inherit;
+        }
+
+        .mic-btn {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background: var(--danger);
+            color: white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            cursor: pointer;
+        }
+        
+        .mic-btn.listening { animation: pulse 1.5s infinite; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7); }
+            70% { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+        }
+
+        /* --- MATCHING GAME --- */
+        .matching-area { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        
+        /* --- NAV BUTTONS --- */
+        .nav-btn {
+            background: var(--primary);
+            color: white;
+            padding: 10px 25px;
+            margin-top: 20px;
+            border-radius: 5px;
+            font-size: 1.1em;
+            float: right;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .read-btn {
+            background: #f59e0b;
+            color: white;
+            margin-bottom: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Form Inputs */
+        input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            display: inline-block;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <div>
+            <label>Language:</label>
+            <select id="lang-select" onchange="changeLanguage()">
+                <option value="en">English</option>
+                <option value="sq">Albanian (Shqip)</option>
+                <option value="ko">Korean (한국어)</option>
+                <option value="ar">Arabic (العربية)</option>
+            </select>
+        </div>
+        <div>
+            <label>Mode:</label>
+            <button onclick="toggleDyslexia()">Dyslexia Font</button>
+            <button onclick="toggleFocus()">ADD Focus</button>
+        </div>
+        <div>
+            <label>Spacing:</label>
+            <input type="range" min="1" max="3" step="0.1" value="1.6" oninput="adjustSpacing(this.value)" style="width: 80px;">
+        </div>
+    </div>
+
+    <div id="start-screen" class="game-container" style="margin-top: 40px; text-align: center;">
+        <div class="section-card active-section">
+            <h1 data-key="title">Topic 4 Lesson 1: The Boss Battle</h1>
+            <p data-key="instructions">Enter your details to begin the mission.</p>
+            
+            <div style="text-align: left; max-width: 400px; margin: 0 auto;">
+                <label>First Name</label>
+                <input type="text" id="fname" placeholder="First Name">
+                
+                <label>Last Name</label>
+                <input type="text" id="lname" placeholder="Last Name">
+                
+                <label>Class Hour</label>
+                <select id="hour">
+                    <option value="1st Hour">1st Hour</option>
+                    <option value="2nd Hour">2nd Hour</option>
+                    <option value="5th Hour">5th Hour</option>
+                    <option value="6th Hour">6th Hour</option>
+                </select>
+            </div>
+            
+            <br>
+            <button class="nav-btn" onclick="startGame()" data-key="startBtn" style="float:none; width: 200px;">START MISSION</button>
+        </div>
+    </div>
+
+    <div id="game-ui" style="display:none;">
+        
+        <div class="boss-hud game-container">
+            <div class="health-container">
+                <div style="font-weight:bold;">YOU</div>
+                <div class="health-bar"><div id="player-health" class="health-fill"></div></div>
+            </div>
+            <div style="font-size: 2em;">VS</div>
+            <div class="health-container">
+                <div style="font-weight:bold;">THE ANCIENT KEEPER</div>
+                <div class="health-bar"><div id="boss-health" class="health-fill"></div></div>
+            </div>
+        </div>
+
+        <div id="quiz-container" class="game-container">
+            </div>
+
+    </div>
+
+<script>
+    // --- CONTENT DATA (English + Translations) ---
+    const contentData = {
+        en: {
+            title: "Topic 4 Lesson 1: The Boss Battle",
+            instructions: "Enter your details to begin the mission.",
+            startBtn: "START MISSION",
+            nextBtn: "Next Challenge",
+            submitBtn: "Submit Mission",
+            readBtn: "🔊 Read This Section",
+            sections: [
+                {
+                    title: "Level 1: Geography of India",
+                    text: "The Indus Valley civilization began near the Indus River. India is a <b>subcontinent</b> (a large landmass separated from the rest of Asia). The <b>Himalayas</b> are the tall mountains to the north. Seasonal winds called <b>monsoons</b> bring rain for farming.",
+                    questions: [
+                        { id: "Q1", type: "tf", q: "True or False: A subcontinent is a small island.", a: "false", options: ["True", "False"] },
+                        { id: "Q2", type: "mc", q: "Which mountain range separates India from Asia?", a: "Himalayas", options: ["The Rockies", "Himalayas", "Andes", "Alps"] },
+                        { id: "Q3", type: "mc", q: "What are the seasonal winds that bring rain called?", a: "Monsoons", options: ["Tornadoes", "Monsoons", "Hurricanes", "Blizzards"] }
+                    ]
+                },
+                {
+                    title: "Level 2: Technology & Cities",
+                    text: "The two major cities were <b>Harappa</b> and <b>Mohenjo-Daro</b>. They were very advanced! They had a grid system for streets and the world's first <b>sewer system</b> (toilets in houses!). They built on mounds to stay safe from floods.",
+                    questions: [
+                        { id: "Q4", type: "tf", q: "True or False: Indus Valley cities had sewer systems.", a: "true", options: ["True", "False"] },
+                        { id: "Q5", type: "mc", q: "Why did they build cities on raised mounds?", a: "To avoid floods", options: ["To be closer to the sun", "To avoid floods", "To see enemies", "For fun"] },
+                        { id: "Q6", type: "match", q: "Match the Term", pairs: { "Citadel": "Fortified area", "Granary": "Place to store grain", "Grid": "Street pattern" } }
+                    ]
+                },
+                {
+                    title: "Level 3: Mysteries",
+                    text: "We cannot read their writing yet! We found stone seals with animal pictures. We don't know who their kings were. We think the civilization ended because of a drought (no water) or an earthquake.",
+                    questions: [
+                        { id: "Q7", type: "tf", q: "True or False: We can read the Indus Valley writing perfectly today.", a: "false", options: ["True", "False"] },
+                        { id: "Q8", type: "short", q: "Why do you think it is hard to learn about them without understanding their writing?" }
+                    ]
+                }
+            ]
+        },
+        sq: { // Albanian
+            title: "Tema 4 Mësimi 1: Beteja e Bosit",
+            instructions: "Vendosni detajet tuaja për të filluar.",
+            startBtn: "FILLO MISIONIN",
+            nextBtn: "Sfida Tjetër",
+            submitBtn: "Dorëzo Misionin",
+            readBtn: "🔊 Lexo këtë pjesë",
+            sections: [
+                {
+                    title: "Niveli 1: Gjeografia",
+                    text: "Civilizimi i Luginës së Indit filloi pranë lumit Ind. India është një nënkontinent. Himalajet janë malet e larta në veri. Erërat sezonale të quajtura musone sjellin shi.",
+                    questions: [
+                        { id: "Q1", type: "tf", q: "E vërtetë apo e gabuar: Një nënkontinent është një ishull i vogël.", a: "false", options: ["E vërtetë", "E gabuar"] },
+                        { id: "Q2", type: "mc", q: "Cili vargmal e ndan Indinë nga Azia?", a: "Himalayas", options: ["Rockies", "Himalayas", "Andes", "Alps"] },
+                        { id: "Q3", type: "mc", q: "Si quhen erërat që sjellin shi?", a: "Monsoons", options: ["Tornado", "Musone", "Uragane", "Stuhi"] }
+                    ]
+                },
+                {
+                    title: "Niveli 2: Teknologjia",
+                    text: "Qytetet kryesore ishin Harappa dhe Mohenjo-Daro. Ata kishin rrugë të drejta dhe sistemin e parë të kanalizimeve.",
+                    questions: [
+                        { id: "Q4", type: "tf", q: "E vërtetë apo e gabuar: Qytetet kishin sisteme kanalizimesh.", a: "true", options: ["E vërtetë", "E gabuar"] },
+                        { id: "Q5", type: "mc", q: "Pse ndërtuan mbi kodra?", a: "To avoid floods", options: ["Për diellin", "Për të shmangur përmbytjet", "Për armiqtë", "Për argëtim"] },
+                        { id: "Q6", type: "match", q: "Lidhni termin", pairs: { "Citadel": "Zonë e fortifikuar", "Granary": "Hambar drithi", "Grid": "Model rruge" } }
+                    ]
+                },
+                {
+                    title: "Niveli 3: Misteret",
+                    text: "Ne nuk mund ta lexojmë shkrimin e tyre! Ne gjetëm vula guri. Ne mendojmë se thatësira e shkatërroi qytetërimin.",
+                    questions: [
+                        { id: "Q7", type: "tf", q: "E vërtetë apo e gabuar: Ne mund ta lexojmë shkrimin sot.", a: "false", options: ["E vërtetë", "E gabuar"] },
+                        { id: "Q8", type: "short", q: "Pse është e vështirë të mësosh për ta pa shkrim?" }
+                    ]
+                }
+            ]
+        },
+        ko: { title: "주제 4 레슨 1: 보스 배틀", instructions: "임무를 시작하려면 세부 정보를 입력하세요.", startBtn: "임무 시작", nextBtn: "다음 도전", submitBtn: "제출", readBtn: "🔊 소리내어 읽기" },
+        ar: { title: "الموضوع 4 الدرس 1: معركة الرئيس", instructions: "أدخل التفاصيل الخاصة بك لبدء المهمة.", startBtn: "ابدأ المهمة", nextBtn: "التحدي التالي", submitBtn: "إرسال", readBtn: "🔊 اقرأ هذا القسم" }
+    };
+
+    // --- GAME STATE ---
+    let currentLang = 'en';
+    let playerHealth = 100;
+    let bossHealth = 100;
+    let currentSectionIndex = 0;
+    let answers = {};
+    
+    // --- INITIALIZATION ---
+    function startGame() {
+        const fname = document.getElementById('fname').value;
+        const lname = document.getElementById('lname').value;
+        if(!fname || !lname) { alert("Please enter your full name!"); return; }
+        
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('game-ui').style.display = 'block';
+        
+        renderGame();
+    }
+
+    // --- RENDERING ENGINE ---
+    function renderGame() {
+        const container = document.getElementById('quiz-container');
+        container.innerHTML = ''; // Clear previous
+        
+        const engSections = contentData.en.sections; 
+        const langSections = contentData[currentLang].sections || contentData.en.sections; // Fallback
+
+        engSections.forEach((section, index) => {
+            const langSec = langSections[index] || section;
+            
+            let html = `
+                <div class="section-card ${index === 0 ? 'active-section' : ''}" id="sec-${index}">
+                    <h2>${langSec.title}</h2>
+                    <button class="read-btn" onclick="readText('txt-${index}')">${contentData[currentLang].readBtn}</button>
+                    <div class="reading-text" id="txt-${index}">${langSec.text}</div>
+            `;
+
+            langSec.questions.forEach((q, qIndex) => {
+                const uniqueId = q.id;
+                html += `<div class="question-box">
+                    <p><strong>${qIndex+1}. ${q.q}</strong></p>`;
+
+                if(q.type === 'tf' || q.type === 'mc') {
+                    html += `<div class="options-grid">`;
+                    q.options.forEach(opt => {
+                        html += `<button class="option-btn" onclick="selectOption(this, '${q.id}', '${q.a}', '${opt}')">${opt}</button>`;
+                    });
+                    html += `</div>`;
+                } else if (q.type === 'match') {
+                    html += `<div class="matching-area" id="match-${uniqueId}">`;
+                    for (const [key, val] of Object.entries(q.pairs)) {
+                         html += `<div style="margin:5px;">${key} ➝ <select onchange="saveMatch('${uniqueId}', '${key}', this.value)" style="width:auto;"><option>?</option>${Object.values(q.pairs).map(v=>`<option>${v}</option>`).join('')}</select></div>`;
+                    }
+                    html += `</div>`;
+                } else if (q.type === 'short') {
+                    html += `
+                        <div class="mic-input-wrapper">
+                            <textarea id="ans-${uniqueId}" rows="3" onchange="saveShort('${uniqueId}', this.value)"></textarea>
+                            <button class="mic-btn" onclick="toggleMic('ans-${uniqueId}', this)">🎤</button>
+                        </div>
+                    `;
+                }
+
+                html += `</div>`;
+            });
+
+            if(index < engSections.length - 1) {
+                html += `<button class="nav-btn" onclick="nextSection(${index})">${contentData[currentLang].nextBtn}</button>`;
+            } else {
+                html += `<button class="nav-btn" style="background:var(--success)" onclick="submitGame()">${contentData[currentLang].submitBtn}</button>`;
+            }
+            
+            html += `</div>`;
+            container.innerHTML += html;
+        });
+    }
+
+    // --- GAME LOGIC ---
+    function selectOption(btn, qId, correctAns, selectedVal) {
+        const parent = btn.parentElement;
+        Array.from(parent.children).forEach(c => c.disabled = true);
+        
+        answers[qId] = selectedVal;
+
+        // Simplified correctness check
+        const isCorrect = (selectedVal === correctAns) || (selectedVal === "True" && correctAns == "true") || (selectedVal === "False" && correctAns == "false");
+        
+        if (isCorrect) {
+            btn.classList.add('correct');
+            damageBoss(15);
+        } else {
+            btn.classList.add('wrong');
+            damagePlayer(15);
+        }
+    }
+
+    function saveMatch(qId, key, val) {
+        if(!answers[qId]) answers[qId] = {};
+        answers[qId][key] = val;
+    }
+
+    function saveShort(qId, val) {
+        answers[qId] = val;
+    }
+
+    function damageBoss(amount) {
+        bossHealth = Math.max(0, bossHealth - amount);
+        document.getElementById('boss-health').style.width = bossHealth + '%';
+        if(bossHealth === 0) alert("BOSS DEFEATED! Keep going to finish the mission.");
+    }
+
+    function damagePlayer(amount) {
+        playerHealth = Math.max(0, playerHealth - amount);
+        document.getElementById('player-health').style.width = playerHealth + '%';
+        if(playerHealth === 0) alert("SHIELD DOWN! Be careful!");
+    }
+
+    function nextSection(currentIndex) {
+        document.getElementById(`sec-${currentIndex}`).classList.remove('active-section');
+        document.getElementById(`sec-${currentIndex+1}`).classList.add('active-section');
+        window.scrollTo(0, 0);
+    }
+
+    // --- ACCESSIBILITY FUNCTIONS ---
+    function changeLanguage() {
+        currentLang = document.getElementById('lang-select').value;
+        const body = document.body;
+        
+        if(currentLang === 'ar') {
+            body.style.direction = 'rtl';
+            body.style.textAlign = 'right';
+        } else {
+            body.style.direction = 'ltr';
+            body.style.textAlign = 'left';
+        }
+
+        document.querySelectorAll('[data-key]').forEach(el => {
+            const key = el.getAttribute('data-key');
+            if(contentData[currentLang][key]) {
+                el.innerText = contentData[currentLang][key];
+            }
+        });
+        
+        if(document.getElementById('game-ui').style.display === 'block') {
+            renderGame(); 
+        }
+    }
+
+    function toggleDyslexia() {
+        document.body.classList.toggle('dyslexic-mode');
+    }
+
+    function toggleFocus() {
+        document.body.classList.toggle('focus-mode');
+    }
+
+    function adjustSpacing(val) {
+        document.body.style.lineHeight = val;
+        document.body.style.letterSpacing = (val - 1) + 'px';
+    }
+
+    // --- AUDIO FUNCTIONS ---
+    function readText(elementId) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const text = document.getElementById(elementId).innerText;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = currentLang === 'sq' ? 'sq-AL' : currentLang === 'ko' ? 'ko-KR' : currentLang === 'ar' ? 'ar-SA' : 'en-US';
+            window.speechSynthesis.speak(utterance);
+        } else {
+            alert("Sorry, your browser doesn't support Text-to-Speech.");
+        }
+    }
+
+    function toggleMic(targetId, btn) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+            alert("Voice input works best in Google Chrome.");
+            return;
+        }
+
+        if (btn.classList.contains('listening')) {
+            btn.classList.remove('listening');
+            return; 
+        }
+
+        const recognition = new SpeechRecognition();
+        recognition.lang = currentLang === 'sq' ? 'sq-AL' : currentLang === 'ko' ? 'ko-KR' : currentLang === 'ar' ? 'ar-SA' : 'en-US';
+        
+        recognition.onstart = function() { btn.classList.add('listening'); };
+        recognition.onresult = function(event) {
+            const transcript = event.results[0][0].transcript;
+            const field = document.getElementById(targetId);
+            field.value += transcript;
+            // Trigger save for short answers
+            field.dispatchEvent(new Event('change'));
+        };
+        recognition.onend = function() { btn.classList.remove('listening'); };
+
+        recognition.start();
+    }
+
+    // --- GOOGLE SHEETS SUBMISSION ---
+    // Your specific API URL is inserted here:
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEylFZbLtAHH0rufOy0R57YPyG-hT1eJ8Y7j56-7Pr5ASs1apt7eaEjHOAhHcNKXHHdQ/exec";
+
+    function submitGame() {
+        const btn = document.querySelector('button[onclick="submitGame()"]');
+        btn.innerText = "Sending...";
+        btn.disabled = true;
+
+        const data = new FormData();
+        data.append('FirstName', document.getElementById('fname').value);
+        data.append('LastName', document.getElementById('lname').value);
+        data.append('Hour', document.getElementById('hour').value);
+        data.append('PlayerHealth', playerHealth);
+        data.append('BossHealth', bossHealth);
+        
+        // Separate short answers from quiz data for cleaner sheets
+        const shortAnswers = [];
+        document.querySelectorAll('textarea').forEach(ta => {
+            shortAnswers.push(ta.value);
+        });
+        
+        data.append('ShortAnswers', shortAnswers.join(" | "));
+        data.append('QuizData', JSON.stringify(answers));
+
+        fetch(SCRIPT_URL, { method: 'POST', body: data })
+            .then(res => {
+                alert("Mission Complete! Data sent successfully.");
+                btn.innerText = "Submitted!";
+            })
+            .catch(err => {
+                alert("Connection Error. Please try again.");
+                console.error(err);
+                btn.disabled = false;
+            });
+    }
+
+</script>
+</body>
+</html>
